@@ -22,16 +22,16 @@
             <!-- clock: tap → alarms -->
             <LinearLayout
                 android:id="@+id/clock_block"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                                android:orientation="vertical">
 
                 <TextClock
                     android:id="@+id/clock_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-light"
+                    android:maxLines="1"
+                android:fontFamily="sans-serif-light"
                     android:format12Hour="h:mm"
                     android:format24Hour="HH:mm"
                     android:includeFontPadding="false"
@@ -57,7 +57,8 @@
             <!-- weather: tap → weather app -->
             <LinearLayout
                 android:id="@+id/wx_block"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
+            android:layout_weight="1"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:gravity="end"
@@ -81,7 +82,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
-                        android:fontFamily="sans-serif-light"
+                        android:maxLines="1"
+                android:fontFamily="sans-serif-light"
                         android:includeFontPadding="false"
                         android:text="—"
                         android:textColor="#FFFFFFFF"
@@ -91,7 +93,6 @@
 
                 <TextView
                     android:id="@+id/wx_cond"
-                    android:maxWidth="136dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -103,7 +104,6 @@
 
                 <TextView
                     android:id="@+id/wx_hilo"
-                    android:maxWidth="136dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"

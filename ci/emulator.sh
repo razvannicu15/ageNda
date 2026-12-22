@@ -26,10 +26,13 @@ if w=='date':
     d=b('MÂINE'); print((d[0]+d[2])//2,y)
 PY
 }
-host 01_complet_sticla --ez seed true --es place "Luna de Sus" --es lang ro --es style glass
+# skip Google Calendar's welcome screens, so taps show the real calendar
+adb shell monkey -p com.google.android.calendar 1 >/dev/null 2>&1; sleep 8; for i in 1 2 3; do adb shell input tap 995 2170; sleep 2; done
+adb exec-out screencap -p > $O/cal0.png
+host 01_complet_sticla --ez seed true --es place "Luna\ de\ Sus" --es lang ro --es style glass
 adb shell dumpsys alarm | grep -A3 "$P" | head -20 > $O/alarm.txt
 for w in clockdate date dot title; do
-  adb shell am force-stop com.google.android.calendar
+  adb shell am force-stop com.google.android.calendar; adb shell am force-stop $P
   adb shell am start -W -n $P/.HostActivity >/dev/null; sleep 4
   xy=$(tapxy $w); adb shell input tap $xy; sleep 7
   echo "$w @ $xy -> $(top)" | tee -a $O/taps.txt
@@ -42,11 +45,13 @@ host 05_agenda_dinamic_start --es style you --es size normal --es dot start --es
 host 06_complet_final --es style glass --es dot end --es lang en
 adb shell settings put system font_scale 1.3
 shoot(){ adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 5; for i in 1 2 3 4; do adb exec-out screencap -p > $O/$1_$i.png; adb shell input swipe 540 1900 540 500 700; sleep 1; done; }
-adb shell am start -W -n $P/.HostActivity --es lang auto --es dot mid >/dev/null; sleep 2
+host 07_ingust --es lang ro --es dot mid --es size large --ei w 260 --es place "Luna\ de\ Sus"
+adb shell am force-stop $P; adb shell am start -W -n $P/.HostActivity --es lang auto --es size normal >/dev/null; sleep 4
 adb shell cmd locale set-app-locales $P --user 0 --locales ro-RO; sleep 2
 shoot 10_setari
 adb shell cmd uimode night yes; sleep 1; shoot 11_setari_dark
 adb logcat -d | grep -E "ageNda|AndroidRuntime|FATAL|RemoteViews" | grep -v "D/" | tail -60 > $O/log.txt
+adb shell dumpsys jobscheduler | grep -E "JOB #.*$P" > $O/jobs.txt
 # all-day events only → the alarm must wait for midnight, not fire in a loop
 adb shell pm clear com.android.providers.calendar; adb shell cmd uimode night no
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk >/dev/null

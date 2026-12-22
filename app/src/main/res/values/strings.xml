@@ -4,7 +4,7 @@
     <string name="widget_desc">Your agenda, elegant and simple</string>
 
     <string name="today">Today</string>
-    <string name="tomorrow">Tomorrow</string>
+    <string name="tomorrow">Tmrw</string>
     <string name="until_day">until %s</string>
     <string name="now_until">Now · until %s</string>
     <string name="no_title">(no title)</string>
@@ -81,6 +81,6 @@
     <string name="dot_start_s">Start</string>
     <string name="dot_mid_s">Middle</string>
     <string name="dot_end_s">End</string>
-    <string name="dedupe">No duplicate holidays</string>
+    <string name="dedupe">No duplicates</string>
     <string name="hourly">Hourly forecast</string>
 </resources>

@@ -14,7 +14,6 @@ import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 
 /** Widget 1: agenda only. */
 open class AgendaWidget : AppWidgetProvider() {
@@ -88,7 +87,10 @@ open class AgendaWidget : AppWidgetProvider() {
         private fun render(c: Context, mgr: AppWidgetManager, id: Int, layout: Int, agenda: Boolean, clock: Boolean) {
             val rv = RemoteViews(c.packageName, layout)
             if (agenda) renderAgenda(c, rv, id)
-            if (clock) renderClock(c, rv)
+            if (clock) {
+                val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) // portrait width, dp
+                renderClock(c, rv, if (w > 0) w else 300)
+            }
             mgr.updateAppWidget(id, rv)
         }
 
@@ -125,7 +127,7 @@ open class AgendaWidget : AppWidgetProvider() {
         }
 
         /** Base sizes (dp) of the clock/weather texts; scaled by the "text size" setting. */
-        val CLOCK_SIZES = mapOf(R.id.clock_time to 64f, R.id.clock_date to 16f, R.id.wx_temp to 36f, R.id.wx_cond to 15f, R.id.wx_hilo to 14f)
+        val CLOCK_SIZES = mapOf(R.id.clock_date to 16f, R.id.wx_temp to 36f, R.id.wx_cond to 15f, R.id.wx_hilo to 14f)
 
         val HOUR_IDS = listOf(
             Triple(R.id.h0_t, R.id.h0_i, R.id.h0_v), Triple(R.id.h1_t, R.id.h1_i, R.id.h1_v),
@@ -133,7 +135,7 @@ open class AgendaWidget : AppWidgetProvider() {
             Triple(R.id.h4_t, R.id.h4_i, R.id.h4_v),
         )
 
-        private fun renderClock(c: Context, rv: RemoteViews) {
+        private fun renderClock(c: Context, rv: RemoteViews, width: Int) {
             val f = Prefs.textScale(c)
             val hours = if (Prefs.hourly(c) && Weather.hasPlace(c)) Weather.hours(c) else emptyList()
             if (hours.size < HOUR_IDS.size) rv.setViewVisibility(R.id.hours, View.GONE)
@@ -149,17 +151,14 @@ open class AgendaWidget : AppWidgetProvider() {
                 }
             }
             CLOCK_SIZES.forEach { (id, sz) -> rv.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_DIP, sz * f) }
-            // TextClock follows the phone's language; when the app is set to another one, write the date ourselves
-            val loc = Loc.locale(c)
-            val pattern = "EEEE, d MMMM"
-            val fmt = if (loc.language == android.content.res.Resources.getSystem().configuration.locales[0].language) pattern
-            else "'" + DateTimeFormatter.ofPattern(pattern, loc).format(LocalDate.now()).replace("'", "''") + "'"
-            rv.setCharSequence(R.id.clock_date, "setFormat24Hour", fmt)
-            rv.setCharSequence(R.id.clock_date, "setFormat12Hour", fmt)
             rv.setOnClickPendingIntent(R.id.clock_date, openCalendar(c))
 
             val lc = Loc.ctx(c)
             val w = Weather.cached(c)
+            val fit = ClockFit(c, width, w, Prefs.placeName(c))
+            rv.setTextViewTextSize(R.id.clock_time, android.util.TypedValue.COMPLEX_UNIT_DIP, fit.timeSize)
+            rv.setCharSequence(R.id.clock_date, "setFormat24Hour", fit.dateFormat)
+            rv.setCharSequence(R.id.clock_date, "setFormat12Hour", fit.dateFormat)
             val unit = "°"
             if (!Weather.hasPlace(c)) {
                 rv.setTextViewText(R.id.wx_temp, "—")
@@ -177,7 +176,7 @@ open class AgendaWidget : AppWidgetProvider() {
                 } else {
                     rv.setTextViewText(R.id.wx_temp, "${w.temp}$unit")
                     rv.setTextViewText(R.id.wx_cond, lc.getString(Weather.text(w.sym)))
-                    rv.setTextViewText(R.id.wx_hilo, "↑${w.max}$unit ↓${w.min}$unit · ${Prefs.placeName(c)}")
+                    rv.setTextViewText(R.id.wx_hilo, fit.hilo)
                     rv.setViewVisibility(R.id.wx_icon, View.VISIBLE)
                     rv.setImageViewResource(R.id.wx_icon, Weather.icon(w.sym))
                 }

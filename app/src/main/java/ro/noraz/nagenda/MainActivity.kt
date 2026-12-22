@@ -28,6 +28,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -406,6 +407,10 @@ class MainActivity : AppCompatActivity() {
     private fun fillWeather(v: View) {
         val w = Weather.cached(this)
         val has = Weather.hasPlace(this)
+        val width = (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt() - 32 - 28
+        val fit = ClockFit(this, width, w, Prefs.placeName(this))
+        v.findViewById<TextView>(R.id.clock_time).setTextSize(TypedValue.COMPLEX_UNIT_DIP, fit.timeSize)
+        v.findViewById<TextClock>(R.id.clock_date).apply { format24Hour = fit.dateFormat; format12Hour = fit.dateFormat }
         val icon = v.findViewById<ImageView>(R.id.wx_icon)
         val temp = v.findViewById<TextView>(R.id.wx_temp)
         val cond = v.findViewById<TextView>(R.id.wx_cond)
@@ -416,7 +421,7 @@ class MainActivity : AppCompatActivity() {
             else -> {
                 temp.text = "${w.temp}°"
                 cond.text = Loc.ctx(this).getString(Weather.text(w.sym))
-                hilo.text = "↑${w.max}° ↓${w.min}° · ${Prefs.placeName(this)}"
+                hilo.text = fit.hilo
                 icon.setImageResource(Weather.icon(w.sym)); icon.visibility = View.VISIBLE
             }
         }
@@ -447,7 +452,7 @@ class MainActivity : AppCompatActivity() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(0, dp(6), 0, dp(6)) }
         frame.addView(box, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        val rows = Agenda.rows(this).take(4)
+        val rows = Agenda.rows(this).take(if (Prefs.previewKind(this) == "agenda") 3 else 2)
         if (rows.isEmpty()) {
             box.addView(TextView(this).apply {
                 text = Loc.ctx(this@MainActivity).getString(
