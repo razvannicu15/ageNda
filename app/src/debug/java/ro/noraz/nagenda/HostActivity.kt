@@ -93,9 +93,11 @@ class HostActivity : Activity() {
             ev(work, "Dentist", 4, t.plusDays(4).atTime(10, 30), 45, "Str. Avram Iancu 12, Florești")
         }
         ev(home, "Deșeuri menajere", 1)
+        ev(home, "Popescu Ion Vasile - zi de naștere", 1); ev(work, "Popescu Ion Vasile – Zi de naștere", 1)
+        ev(home, "Ștefănuț Ionescu - zi de naștere", 2); ev(work, "Ştefănuţ Ionescu's birthday", 2)
         ev(home, "Deșeuri selective - Hârtie, Carton", 2)
         ev(ro, "Ziua Recunoștinței", 4); ev(en, "Thanksgiving Day", 4)
         ev(work, "Citire curent Luna", 5); ev(home, "abonament Claude", 5)
-        ev(work, "Andrei Burzo", 8)
+        ev(work, "Maria Exemplu", 8)
     }
 }

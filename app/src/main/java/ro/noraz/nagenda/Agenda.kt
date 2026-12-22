@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.CalendarContract
 import android.text.format.DateFormat
+import java.text.Normalizer
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -169,9 +170,21 @@ object Agenda {
                 }
             }
         } catch (_: Exception) { }
-        return out.sortedWith(
+        val sorted = out.sortedWith(
             compareBy<CalItem>({ maxOf(it.startDate, today) }, { !it.allDay }, { it.begin }),
         )
+        // same event in two calendars (e.g. birthdays from both Google and Samsung contacts) → once
+        return if (Prefs.dedupe(c)) sorted.distinctBy { listOf(it.allDay, it.begin, it.end, sameKey(it)) } else sorted
+    }
+
+    private val BIRTHDAY = setOf("zi", "ziua", "de", "nastere", "nasterii", "a", "al", "lui", "s", "birthday", "bday")
+
+    /** Title without case, accents, punctuation, word order; for all-day events also without "birthday" words. */
+    private fun sameKey(e: CalItem): Set<String> {
+        val words = Normalizer.normalize(e.title, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.toSet()
+        val core = if (e.allDay) words - BIRTHDAY else words
+        return core.ifEmpty { words }.ifEmpty { setOf(e.title) }
     }
 
     fun rows(c: Context, items: List<CalItem> = items(c)): List<Row> {
