@@ -1,0 +1,39 @@
+12-22 14:39:07.600  3291  3291 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:39:07.604  3291  3291 I AndroidRuntime: Using default boot image
+12-22 14:39:07.604  3291  3291 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:39:07.759  3291  3291 D AndroidRuntime: Calling main entry com.android.commands.monkey.Monkey
+12-22 14:39:08.242  3291  3291 I AndroidRuntime: VM exiting with result code 0.
+12-22 14:39:36.987  4856  4856 I ageNdaTest: bind ClockWidget: true
+12-22 14:39:51.014  5218  5218 I ageNdaTest: bind ClockWidget: true
+12-22 14:39:57.558  5308  5308 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:39:57.583  5308  5308 I AndroidRuntime: Using default boot image
+12-22 14:39:57.583  5308  5308 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:39:57.875  5308  5308 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 14:39:59.072  5308  5308 D AndroidRuntime: Shutting down VM
+12-22 14:40:09.919  5543  5543 I ageNdaTest: bind ClockWidget: true
+12-22 14:40:15.421  5644  5644 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:40:15.427  5644  5644 I AndroidRuntime: Using default boot image
+12-22 14:40:15.427  5644  5644 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:40:15.615  5644  5644 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 14:40:16.730  5644  5644 D AndroidRuntime: Shutting down VM
+12-22 14:40:29.197  5898  5898 I ageNdaTest: bind ClockWidget: true
+12-22 14:40:35.367  6035  6035 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:40:35.376  6035  6035 I AndroidRuntime: Using default boot image
+12-22 14:40:35.376  6035  6035 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:40:35.599  6035  6035 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 14:40:36.776  6035  6035 D AndroidRuntime: Shutting down VM
+12-22 14:40:49.362  6364  6364 I ageNdaTest: bind ClockWidget: true
+12-22 14:40:55.390  6467  6467 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 14:40:55.421  6467  6467 I AndroidRuntime: Using default boot image
+12-22 14:40:55.421  6467  6467 I AndroidRuntime: Leaving lock profiling enabled
+12-22 14:40:55.837  6467  6467 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 14:40:57.041  6467  6467 D AndroidRuntime: Shutting down VM
+12-22 14:41:08.493  6945  6945 I ageNdaTest: bind ClockWidget: true
+12-22 14:41:20.232  7143  7143 I ageNdaTest: bind AgendaWidget: true
+12-22 14:41:31.413  7301  7301 I ageNdaTest: bind WeatherWidget: true
+12-22 14:41:43.144  7420  7420 I ageNdaTest: bind WeatherWidget: true
+12-22 14:41:54.663  7563  7563 I ageNdaTest: bind AgendaWidget: true
+12-22 14:42:05.106  7619  7619 I ageNdaTest: bind ClockWidget: true
+12-22 14:42:16.091  7693  7693 I ageNdaTest: bind ClockWidget: true
+12-22 14:42:27.714  7808  7808 I ageNdaTest: bind ClockWidget: true
+12-22 14:42:32.741  7808  7808 I ageNdaTest: bind ClockWidget: true

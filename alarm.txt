@@ -1,0 +1,17 @@
+    RTC #20: Alarm{dee4e79 type 1 origWhen 1797947376318 whenElapsed 4281535 ro.noraz.nagenda}
+      tag=*alarm*:ro.noraz.nagenda.TICK
+      type=RTC origWhen=2026-12-22 15:49:36.318 window=+10m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+1h9m46s648ms app_standby=-6s778ms device_idle=-- battery_saver=-6s778ms tare=-6s778ms
+      whenElapsed=+1h9m46s648ms maxWhenElapsed=+1h19m46s648ms
+      operation=PendingIntent{4f677be: PendingIntentRecord{61101f ro.noraz.nagenda broadcastIntent}}
+    ELAPSED #21: Alarm{3377f6c type 3 origWhen 4905216 whenElapsed 4905216 com.google.android.gms}
+      tag=*alarm*:com.google.android.location.ALARM_WAKEUP_SENSOR_COLLECTOR
+      type=ELAPSED origWhen=+1h20m10s329ms window=+1h0m0s0ms repeatInterval=0 count=0 flags=0x0
+    RTC #25: Alarm{e929064 type 1 origWhen 1797976803000 whenElapsed 33708217 ro.noraz.nagenda}
+      tag=*alarm*:ro.noraz.nagenda.TICK
+      type=RTC origWhen=2026-12-23 00:00:03.000 window=+10m0s0ms repeatInterval=0 count=0 flags=0x0
+      policyWhenElapsed: requester=+9h16m41s260ms app_standby=-8s185ms device_idle=-- battery_saver=-8s185ms tare=-8s185ms
+      whenElapsed=+9h16m41s260ms maxWhenElapsed=+9h26m41s260ms
+      operation=PendingIntent{dbe22cd: PendingIntentRecord{1d7782 ro.noraz.nagenda broadcastIntent}}
+    RTC #26: Alarm{781ae93 type 1 origWhen 1797976899626 whenElapsed 33804842 com.google.android.calendar}
+      tag=*alarm*:com.google.android.calendar.intent.action.MIDNIGHT

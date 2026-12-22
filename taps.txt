@@ -1,0 +1,4 @@
+clockdate @ 353 677 ->     topResumedActivity=ActivityRecord{1a7dff6 u0 com.google.android.calendar/.AllInOneCalendarActivity t9}
+date @ 259 1352 ->     topResumedActivity=ActivityRecord{9562f26 u0 com.google.android.calendar/.AllInOneCalendarActivity t9}
+dot @ 391 1352 ->     topResumedActivity=ActivityRecord{9d6010e u0 com.google.android.calendar/.AllInOneCalendarActivity t9}
+title @ 499 1352 ->     topResumedActivity=ActivityRecord{36cdf15 u0 com.google.android.calendar/.event.EventInfoActivity t23}

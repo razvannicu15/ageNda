@@ -1,0 +1,2 @@
+  JOB #u0a190/4711: cd0b01e ro.noraz.nagenda/.CalendarWatchJob
+  JOB #u0a190/4712: e625ecc ro.noraz.nagenda/.WeatherJob
