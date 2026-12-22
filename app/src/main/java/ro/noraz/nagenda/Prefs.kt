@@ -3,9 +3,8 @@ package ro.noraz.nagenda
 import android.content.Context
 
 object Prefs {
-    private fun sp(c: Context) = c.getSharedPreferences("nagenda", Context.MODE_PRIVATE)
+    fun sp(c: Context) = c.getSharedPreferences("nagenda", Context.MODE_PRIVATE)
 
-    fun theme(c: Context) = sp(c).getString("theme", "auto") ?: "auto"
     fun style(c: Context) = sp(c).getString("style", "glass") ?: "glass"
     fun lang(c: Context) = sp(c).getString("lang", "auto") ?: "auto"
     fun days(c: Context) = sp(c).getInt("days", 14)
@@ -18,7 +17,9 @@ object Prefs {
     fun placeName(c: Context) = sp(c).getString("place", "") ?: ""
     fun lat(c: Context) = sp(c).getFloat("lat", 0f).toDouble()
     fun lon(c: Context) = sp(c).getFloat("lon", 0f).toDouble()
+    fun placeKey(c: Context) = "${lat(c)},${lon(c)}"
     fun weatherApp(c: Context) = sp(c).getString("wx_app", "") ?: ""
+    fun calendarApp(c: Context) = sp(c).getString("cal_app", "") ?: ""
     fun previewKind(c: Context) = sp(c).getString("preview", "clock") ?: "clock"
     fun setPlace(c: Context, name: String, lat: Double, lon: Double) {
         sp(c).edit().putString("place", name).putFloat("lat", lat.toFloat()).putFloat("lon", lon.toFloat()).apply()

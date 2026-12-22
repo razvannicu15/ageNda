@@ -91,6 +91,7 @@
 
                 <TextView
                     android:id="@+id/wx_cond"
+                    android:maxWidth="136dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
@@ -102,6 +103,7 @@
 
                 <TextView
                     android:id="@+id/wx_hilo"
+                    android:maxWidth="136dp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"

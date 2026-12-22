@@ -10,7 +10,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.AlarmClock
-import android.provider.CalendarContract
 import android.view.View
 import android.widget.RemoteViews
 import java.time.LocalDate
@@ -54,7 +53,8 @@ open class AgendaWidget : AppWidgetProvider() {
         fun count(c: Context) = countOf(c, AgendaWidget::class.java) + countOf(c, ClockWidget::class.java) + countOf(c, WeatherWidget::class.java)
         fun countOf(c: Context, cls: Class<*>) = ids(c, cls).size
 
-        fun updateAll(c: Context) {
+        /** [weather] = false when called right after a download attempt, so a failed one can't loop. */
+        fun updateAll(c: Context, weather: Boolean = true) {
             val mgr = AppWidgetManager.getInstance(c)
             val agendaIds = ids(c, AgendaWidget::class.java)
             val clockIds = ids(c, ClockWidget::class.java)
@@ -70,7 +70,7 @@ open class AgendaWidget : AppWidgetProvider() {
                 schedule(c, items)
                 if (clockIds.isNotEmpty() || weatherIds.isNotEmpty()) {
                     WeatherJob.ensure(c)
-                    Weather.refreshIfStale(c)
+                    if (weather) Weather.refreshIfStale(c)
                 }
             }
             Prefs.setLastRefresh(c, System.currentTimeMillis())
@@ -94,9 +94,7 @@ open class AgendaWidget : AppWidgetProvider() {
 
         private fun renderAgenda(c: Context, rv: RemoteViews, id: Int) {
             val lc = Loc.ctx(c)
-            val loc = Loc.locale(c)
             val p = Palettes.of(c)
-            val today = LocalDate.now()
 
             rv.setInt(R.id.bg, "setColorFilter", p.bg)
             rv.setInt(R.id.bg, "setImageAlpha", p.bgAlpha)
@@ -151,6 +149,15 @@ open class AgendaWidget : AppWidgetProvider() {
                 }
             }
             CLOCK_SIZES.forEach { (id, sz) -> rv.setTextViewTextSize(id, android.util.TypedValue.COMPLEX_UNIT_DIP, sz * f) }
+            // TextClock follows the phone's language; when the app is set to another one, write the date ourselves
+            val loc = Loc.locale(c)
+            val pattern = "EEEE, d MMMM"
+            val fmt = if (loc.language == android.content.res.Resources.getSystem().configuration.locales[0].language) pattern
+            else "'" + DateTimeFormatter.ofPattern(pattern, loc).format(LocalDate.now()).replace("'", "''") + "'"
+            rv.setCharSequence(R.id.clock_date, "setFormat24Hour", fmt)
+            rv.setCharSequence(R.id.clock_date, "setFormat12Hour", fmt)
+            rv.setOnClickPendingIntent(R.id.clock_date, openCalendar(c))
+
             val lc = Loc.ctx(c)
             val w = Weather.cached(c)
             val unit = "°"
@@ -193,10 +200,10 @@ open class AgendaWidget : AppWidgetProvider() {
         )
 
         private fun openCalendar(c: Context): PendingIntent {
-            val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
-                .appendPath(System.currentTimeMillis().toString()).build()
+            // through our own activity, so the calendar app is looked up at tap time
             return PendingIntent.getActivity(
-                c, 1, Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                c, 1, Intent(c, OpenEventActivity::class.java).putExtra(OpenEventActivity.EXTRA_CALENDAR, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
         }
@@ -216,7 +223,9 @@ open class AgendaWidget : AppWidgetProvider() {
             CalendarWatchJob.schedule(c)
             val zone = ZoneId.systemDefault()
             val midnight = LocalDate.now(zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() + 3_000
-            val next = minOf(midnight, (Agenda.nextChange(items) ?: Long.MAX_VALUE) + 1_000)
+            // (no timed events → only midnight; never "now", or the alarm would re-arm itself forever)
+            val next = minOf(midnight, Agenda.nextChange(items)?.plus(1_000) ?: midnight)
+                .coerceAtLeast(System.currentTimeMillis() + 60_000)
             c.getSystemService(AlarmManager::class.java).setWindow(AlarmManager.RTC, next, 60_000, tickIntent(c))
         }
     }

@@ -45,7 +45,7 @@ class AgendaService : RemoteViewsService() {
             val e = r.item
             val last = position == rows.lastIndex
             RowParts.LINES.forEach { (k, id) ->
-                rv.setViewVisibility(id, if (k != dot) View.GONE else if (last) View.INVISIBLE else View.VISIBLE)
+                rv.setViewVisibility(id, if (k != dot) View.GONE else if (last || !r.last) View.INVISIBLE else View.VISIBLE)
                 if (k == dot) {
                     rv.setInt(id, "setColorFilter", pal.lineRgb)
                     rv.setInt(id, "setImageAlpha", pal.lineAlpha)
@@ -60,7 +60,7 @@ class AgendaService : RemoteViewsService() {
             rv.setTextViewTextSize(R.id.date, dip, 12.5f * f)
             rv.setTextViewTextSize(R.id.title, dip, 17f * f)
             rv.setTextViewTextSize(R.id.sub, dip, 13.5f * f)
-            rv.setTextViewText(R.id.date, r.date)
+            rv.setTextViewText(R.id.date, if (r.first) r.date else "")
             rv.setTextColor(R.id.date, if (r.today) pal.accent else pal.muted)
             // today's events: medium weight
             rv.setTextViewText(R.id.title, if (r.today) android.text.SpannableString(e.title).apply {
@@ -80,11 +80,11 @@ class AgendaService : RemoteViewsService() {
                 putExtra(CalendarContract.EXTRA_EVENT_END_TIME, e.end)
             }
             rv.setOnClickFillInIntent(R.id.row_event, fill)
-            // date + dot → add a new event on that day
-            val zone = java.time.ZoneId.systemDefault()
-            val dayStart = maxOf(e.startDate, java.time.LocalDate.now(zone)).atStartOfDay(zone).toInstant().toEpochMilli()
-            val add = Intent().putExtra(OpenEventActivity.EXTRA_ADD_DAY, dayStart)
-            for (v in intArrayOf(R.id.date, R.id.dot_start, R.id.dot_mid, R.id.dot_end)) rv.setOnClickFillInIntent(v, add)
+            // date → new event on that day; dot → the whole calendar
+            val day = maxOf(e.startDate, java.time.LocalDate.now()).toEpochDay()
+            rv.setOnClickFillInIntent(R.id.date, Intent().putExtra(OpenEventActivity.EXTRA_ADD_DAY, day))
+            val cal = Intent().putExtra(OpenEventActivity.EXTRA_CALENDAR, true)
+            RowParts.DOTS.values.forEach { rv.setOnClickFillInIntent(it, cal) }
             return rv
         }
     }

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only (used by the emulator check in CI); never part of the released APK -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <application>
+        <activity android:name=".HostActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" android:launchMode="singleTop" />
+    </application>
+</manifest>

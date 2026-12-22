@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.graphics.drawable.GradientDrawable
 import android.location.Geocoder
@@ -26,6 +27,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,15 +47,6 @@ import java.util.Locale
 import com.google.android.material.R as M
 
 class MainActivity : AppCompatActivity() {
-
-    // iOS-like icon chip colours
-    private val INDIGO = 0xFF5E5CE6.toInt()
-    private val RED = 0xFFFF453A.toInt()
-    private val ORANGE = 0xFFFF9F0A.toInt()
-    private val GREEN = 0xFF30D158.toInt()
-    private val TEAL = 0xFF40C8E0.toInt()
-    private val BLUE = 0xFF0A84FF.toInt()
-    private val GRAY = 0xFF8E8E93.toInt()
 
     private val calPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         changed(); rebuild()
@@ -95,14 +88,19 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.footer).text = getString(R.string.footer, version())
     }
 
+    // the weather arrives in the background: redraw the preview when it does
+    private val onPrefs = SharedPreferences.OnSharedPreferenceChangeListener { _, k -> if (k == "wx_series") ui.post { renderPreview() } }
+
     override fun onResume() {
         super.onResume()
+        Prefs.sp(this).registerOnSharedPreferenceChangeListener(onPrefs)
         Weather.refreshIfStale(this)
         rebuild()
     }
 
     override fun onPause() {
         super.onPause()
+        Prefs.sp(this).unregisterOnSharedPreferenceChangeListener(onPrefs)
         AgendaWidget.updateAll(this)
     }
 
@@ -154,25 +152,23 @@ class MainActivity : AppCompatActivity() {
             val on = cals.count { it.id !in hidden }
             item(R.drawable.si_calendar, getString(R.string.sec_calendars),
                 value = if (on == cals.size) getString(R.string.calendars_all) else "$on / ${cals.size}") { pickCalendars(cals) }
+            appItem(R.drawable.so_open, R.string.calendar_app, "cal_app", Prefs.calendarApp(ctx), Apps.detectedCalendarPkg(ctx))
         }
         segmented(R.drawable.si_hourglass, getString(R.string.days), Prefs.days(ctx).toString(),
             listOf("7" to "7", "14" to "14", "30" to "30")) { Prefs.put(ctx, "days", it.toInt()) }
         switchItem(R.drawable.ic_pin_outline, getString(R.string.show_location), Prefs.showLocation(ctx)) { Prefs.put(ctx, "location", it) }
         switchItem(R.drawable.so_agenda, getString(R.string.show_countdown), Prefs.showCountdown(ctx)) { Prefs.put(ctx, "countdown", it) }
-        switchItem(R.drawable.si_calendar, getString(R.string.dedupe), Prefs.dedupe(ctx)) { Prefs.put(ctx, "dedupe", it) }
+        switchItem(R.drawable.so_layers, getString(R.string.dedupe), Prefs.dedupe(ctx)) { Prefs.put(ctx, "dedupe", it) }
 
         header(R.string.sec_weather_data)
         item(R.drawable.ic_pin_outline, getString(R.string.location),
             value = Prefs.placeName(ctx).ifEmpty { getString(R.string.wx_set_place) },
             valueColor = if (Weather.hasPlace(ctx)) null else attr(M.attr.colorPrimary)) { pickLocation() }
         segmented(R.drawable.si_thermo, getString(R.string.units), Prefs.units(ctx), listOf("c" to "°C", "f" to "°F")) {
-            Prefs.put(ctx, "units", it); Weather.clear(ctx); Weather.refreshIfStale(ctx, force = true)
+            Prefs.put(ctx, "units", it)
         }
         switchItem(R.drawable.si_clock, getString(R.string.hourly), Prefs.hourly(ctx)) { Prefs.put(ctx, "hourly", it) }
-        val chosen = Prefs.weatherApp(ctx)
-        item(R.drawable.so_cloud, getString(R.string.weather_app),
-            value = if (chosen.isNotEmpty()) Apps.label(ctx, chosen)
-            else Apps.detectedWeatherPkg(ctx)?.let { Apps.label(ctx, it) } ?: getString(R.string.weather_app_auto)) { pickWeatherApp() }
+        appItem(R.drawable.so_open, R.string.weather_app, "wx_app", Prefs.weatherApp(ctx), Apps.detectedWeatherPkg(ctx))
 
         header(R.string.sec_language)
         segmented(null, null, Prefs.lang(ctx),
@@ -180,8 +176,6 @@ class MainActivity : AppCompatActivity() {
             Prefs.put(ctx, "lang", it); App.applyLang(it)
         }
     }
-
-    private fun countLabel(n: Int) = if (n > 0) "✓ $n" else null
 
     // ================================================================== dialogs
 
@@ -221,7 +215,7 @@ class MainActivity : AppCompatActivity() {
 
         val dlg = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.location)
-            .setView(box)
+            .setView(ScrollView(this).apply { addView(box) })
             .setNegativeButton(R.string.cancel, null)
             .show()
 
@@ -309,9 +303,17 @@ class MainActivity : AppCompatActivity() {
         }.start()
     }
 
-    private fun pickWeatherApp() {
+    /** Row that shows / picks which app opens on tap. */
+    private fun appItem(icon: Int, title: Int, key: String, chosen: String, detected: String?) {
+        val pkg = chosen.ifEmpty { detected.orEmpty() }
+        item(icon, getString(title), value = if (pkg.isEmpty()) getString(R.string.weather_app_auto) else Apps.label(this, pkg)) {
+            pickApp(title, key, detected)
+        }
+    }
+
+    private fun pickApp(title: Int, key: String, detected: String?) {
         val apps = Apps.launchable(this)
-        val auto = Apps.detectedWeatherPkg(this)?.let { getString(R.string.weather_app_auto_found, Apps.label(this, it)) }
+        val auto = detected?.let { getString(R.string.weather_app_auto_found, Apps.label(this, it)) }
             ?: getString(R.string.weather_app_auto)
         val adapter = object : BaseAdapter() {
             override fun getCount() = apps.size + 1
@@ -324,7 +326,7 @@ class MainActivity : AppCompatActivity() {
                     setPadding(dp(24), dp(10), dp(24), dp(10))
                     addView(ImageView(this@MainActivity).apply {
                         if (p == 0) {
-                            setImageResource(R.drawable.si_cloud)
+                            setImageResource(R.drawable.so_open)
                             imageTintList = ColorStateList.valueOf(attr(M.attr.colorPrimary))
                             setPadding(dp(6), dp(6), dp(6), dp(6))
                         } else setImageDrawable(apps[p - 1].icon)
@@ -334,9 +336,9 @@ class MainActivity : AppCompatActivity() {
                 }
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.weather_app)
+            .setTitle(title)
             .setAdapter(adapter) { _, p ->
-                Prefs.put(this, "wx_app", if (p == 0) "" else apps[p - 1].pkg)
+                Prefs.put(this, key, if (p == 0) "" else apps[p - 1].pkg)
                 changed(); rebuild()
             }
             .setNegativeButton(R.string.cancel, null)
@@ -459,7 +461,7 @@ class MainActivity : AppCompatActivity() {
             val r = layoutInflater.inflate(R.layout.widget_row_event, box, false)
             val f = Prefs.textScale(this)
             r.findViewById<TextView>(R.id.date).apply {
-                text = row.date; setTextColor(if (row.today) p.accent else p.muted); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f * f)
+                text = if (row.first) row.date else ""; setTextColor(if (row.today) p.accent else p.muted); setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12.5f * f)
             }
             r.findViewById<TextView>(R.id.title).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17f * f)
             r.findViewById<TextView>(R.id.sub).setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13.5f * f)
@@ -478,7 +480,7 @@ class MainActivity : AppCompatActivity() {
             RowParts.LINES.forEach { (k, id) ->
                 r.findViewById<ImageView>(id).apply {
                     imageTintList = null; setColorFilter(p.lineRgb); imageAlpha = p.lineAlpha
-                    visibility = if (k != dot) View.GONE else if (i == rows.lastIndex) View.INVISIBLE else View.VISIBLE
+                    visibility = if (k != dot) View.GONE else if (i == rows.lastIndex || !row.last) View.INVISIBLE else View.VISIBLE
                 }
             }
             box.addView(r)

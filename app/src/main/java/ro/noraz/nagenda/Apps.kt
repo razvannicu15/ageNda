@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.drawable.Drawable
 import android.net.Uri
+import android.provider.CalendarContract
 
 data class AppEntry(val pkg: String, val label: String, val icon: Drawable)
 
@@ -30,6 +31,21 @@ object Apps {
             ?: detectedWeatherPkg(c)?.let { launch(c, it) }
             ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" +
                 Uri.encode(Loc.ctx(c).getString(R.string.weather_query, Prefs.placeName(c)))))
+
+    private val KNOWN_CALENDAR = listOf("com.samsung.android.calendar", "com.google.android.calendar", "com.android.calendar")
+
+    /** The user's default calendar app (the one that opens events), else a known one. */
+    fun detectedCalendarPkg(c: Context): String? {
+        val view = Intent(Intent.ACTION_VIEW, CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath("0").build())
+        val def = c.packageManager.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+        return (listOfNotNull(def) + KNOWN_CALENDAR).firstOrNull { launch(c, it) != null }
+    }
+
+    /** Opens the calendar app as if tapped from the launcher: its own month view, not a given day. */
+    fun calendarIntent(c: Context): Intent =
+        launch(c, Prefs.calendarApp(c))
+            ?: detectedCalendarPkg(c)?.let { launch(c, it) }
+            ?: Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR)
 
     fun label(c: Context, pkg: String): String = try {
         val pm = c.packageManager

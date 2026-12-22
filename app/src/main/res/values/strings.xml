@@ -2,50 +2,27 @@
 <resources>
     <string name="app_name" translatable="false">ageNda</string>
     <string name="widget_desc">Your agenda, elegant and simple</string>
-    <string name="tagline">Your agenda, elegant and simple</string>
 
     <string name="today">Today</string>
     <string name="tomorrow">Tomorrow</string>
-    <string name="all_day">All day</string>
-    <string name="all_day_until">All day · until %s</string>
     <string name="until_day">until %s</string>
     <string name="now_until">Now · until %s</string>
     <string name="no_title">(no title)</string>
     <string name="empty_days">Nothing in the next %d days ✨</string>
     <string name="need_permission">Tap to allow calendar access</string>
-    <string name="today_count_none">Free day</string>
-    <plurals name="today_count">
-        <item quantity="one">%d event today</item>
-        <item quantity="other">%d events today</item>
-    </plurals>
     <plurals name="in_days">
         <item quantity="one">in %d day</item>
         <item quantity="other">in %d days</item>
     </plurals>
-
-    <string name="perm_title">Calendar access</string>
-    <string name="perm_text">ageNda only reads your events to show them in the widget. Nothing leaves your phone.</string>
     <string name="perm_btn">Allow</string>
-    <string name="pin_btn">Add widget to home screen</string>
     <string name="pin_manual">Long-press the home screen → Widgets → ageNda</string>
 
     <string name="sec_look">Look</string>
-    <string name="theme">Theme</string>
-    <string name="theme_auto">Auto</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_dark">Dark</string>
-    <string name="colors">Colors</string>
-    <string name="colors_dynamic">Material You</string>
-    <string name="colors_neutral">Neutral</string>
-    <string name="opacity">Background opacity</string>
-
-    <string name="sec_content">Content</string>
     <string name="days">Days ahead</string>
     <string name="show_location">Location</string>
     <string name="show_countdown">Days left</string>
 
     <string name="sec_calendars">Calendars</string>
-    <string name="calendars_need_perm">Allow access to choose calendars</string>
 
     <string name="sec_language">Language</string>
     <string name="lang_auto">System</string>
@@ -53,18 +30,7 @@
     <string name="lang_en" translatable="false">English</string>
 
     <string name="footer">ageNda %s · by norAz</string>
-    <string name="preview">Preview</string>
-    <string name="sec_status">Status</string>
     <string name="st_access">Calendar access</string>
-    <string name="st_granted">Allowed</string>
-    <string name="st_denied">Tap to allow</string>
-    <string name="st_widgets">Widgets on screen</string>
-    <string name="st_events">Upcoming events</string>
-    <string name="st_last">Last refresh</string>
-    <string name="st_never">—</string>
-    <string name="st_refresh">Refresh now</string>
-    <string name="refreshed">Widget refreshed</string>
-    <string name="app_language">Language</string>
     <string name="cancel">Cancel</string>
     <string name="style_glass">Glass</string>
     <string name="style_graphite">Graphite</string>
@@ -75,7 +41,6 @@
     <string name="wx_partly">Partly cloudy</string>
     <string name="wx_cloudy">Cloudy</string>
     <string name="wx_fog">Fog</string>
-    <string name="wx_drizzle">Drizzle</string>
     <string name="wx_rain">Rain</string>
     <string name="wx_snow">Snow</string>
     <string name="wx_showers">Showers</string>
@@ -88,35 +53,21 @@
     <string name="widget_clock_desc">Clock, weather and your agenda</string>
     <string name="weather_query">weather %s</string>
     <string name="sec_widgets">Widgets</string>
-    <string name="add_agenda">Agenda</string>
-    <string name="add_clock">Agenda, clock and weather</string>
     <string name="sec_agenda">Agenda</string>
-    <string name="sec_weather">Clock and weather</string>
-    <string name="sec_general">General</string>
     <string name="location">Location</string>
     <string name="units">Units</string>
-    <string name="units_c">Celsius (°C)</string>
-    <string name="units_f">Fahrenheit (°F)</string>
-    <string name="weather_app">Weather app</string>
+    <string name="weather_app">Opens in</string>
+    <string name="calendar_app">Opens in</string>
     <string name="weather_app_auto">Automatic</string>
     <string name="weather_app_auto_found">Automatic · %s</string>
-    <string name="clock_tap">Clock tap</string>
-    <string name="clock_tap_value">Alarms</string>
     <string name="use_my_location">Use my location</string>
     <string name="search_city">Search city</string>
     <string name="no_results">No results</string>
-    <string name="calendars_count">%1$d of %2$d</string>
     <string name="preview_agenda">Agenda</string>
-    <string name="preview_clock">Clock and weather</string>
-    <string name="about">About</string>
-    <string name="about_text">Made by norAz because apps shouldn’t be full of ads. Weather: yr.no (MET Norway).</string>
     <string name="location_failed">Couldn’t get your location</string>
     <string name="widget_weather_name">Clock and weather</string>
     <string name="widget_weather_desc">Big clock with today’s weather</string>
-    <string name="add_weather">Clock and weather</string>
-    <string name="add_hint">Add to home screen</string>
     <string name="calendars_all">All</string>
-    <string name="events_found">%d upcoming</string>
     <string name="preview_weather">Clock</string>
     <string name="preview_all">Complete</string>
     <string name="wx_light_rain">Light rain</string>
@@ -125,18 +76,8 @@
     <string name="text_size">Text size</string>
     <string name="size_normal">Normal</string>
     <string name="size_large">Large</string>
-    <string name="tab_widget">Widget</string>
-    <string name="tab_agenda">Agenda</string>
-    <string name="tab_weather">Weather</string>
-    <string name="tab_general">General</string>
-    <string name="sec_details">Details</string>
     <string name="sec_weather_data">Weather</string>
-    <string name="sec_taps">When tapped</string>
-    <string name="wx_source">Source</string>
     <string name="dot_pos">Colour dot</string>
-    <string name="dot_start">Before the date</string>
-    <string name="dot_mid">Between date and event</string>
-    <string name="dot_end">After the event</string>
     <string name="dot_start_s">Start</string>
     <string name="dot_mid_s">Middle</string>
     <string name="dot_end_s">End</string>

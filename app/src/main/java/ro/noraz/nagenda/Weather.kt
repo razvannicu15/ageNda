@@ -10,11 +10,13 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlin.math.roundToInt
 
-data class Wx(val temp: Int, val sym: String, val max: Int, val min: Int, val at: Long) {
-    val isDay get() = !sym.endsWith("_night")
-}
+data class Wx(val temp: Int, val sym: String, val max: Int, val min: Int)
 data class Hour(val label: String, val temp: Int, val sym: String)
 data class Place(val name: String, val detail: String, val lat: Double, val lon: Double)
 
@@ -25,91 +27,96 @@ object Weather {
 
     fun hasPlace(c: Context) = Prefs.placeName(c).isNotEmpty()
 
+    /** One forecast step. The raw series is stored, so what's shown stays right for "now" even without network. */
+    private class Pt(val at: Long, val temp: Double, val sym: String)
+
+    private fun points(c: Context): List<Pt> = (Prefs.sp(c).getString("wx_series", "") ?: "").split(';').mapNotNull { p ->
+        val f = p.split('|')
+        if (f.size != 3) null else Pt(f[0].toLongOrNull() ?: return@mapNotNull null, f[1].toDoubleOrNull() ?: return@mapNotNull null, f[2])
+    }
+
+    private fun unit(c: Context, v: Double) = (if (Prefs.units(c) == "f") v * 9 / 5 + 32 else v).roundToInt()
+
     fun cached(c: Context): Wx? {
-        val sp = c.getSharedPreferences("nagenda", Context.MODE_PRIVATE)
-        if (!sp.contains("wx_at") || !sp.contains("wx_sym")) return null
-        return Wx(sp.getInt("wx_t", 0), sp.getString("wx_sym", "cloudy") ?: "cloudy",
-            sp.getInt("wx_max", 0), sp.getInt("wx_min", 0), sp.getLong("wx_at", 0))
+        val pts = points(c)
+        val now = Instant.now().epochSecond
+        val cur = pts.lastOrNull { it.at <= now } ?: pts.firstOrNull() ?: return null
+        if (now - cur.at > 2 * 3600) return null // forecast ran out
+        val today = LocalDate.now()
+        val zone = ZoneId.systemDefault()
+        val temps = pts.filter { Instant.ofEpochSecond(it.at).atZone(zone).toLocalDate() == today }.map { it.temp }.toMutableList()
+        temps += cur.temp
+        val sp = Prefs.sp(c)
+        if (sp.getString("wx_day", "") == today.toString()) {
+            temps += sp.getFloat("wx_rmax", cur.temp.toFloat()).toDouble()
+            temps += sp.getFloat("wx_rmin", cur.temp.toFloat()).toDouble()
+        }
+        return Wx(unit(c, cur.temp), cur.sym, unit(c, temps.max()), unit(c, temps.min()))
     }
 
-    private fun save(c: Context, w: Wx) {
-        c.getSharedPreferences("nagenda", Context.MODE_PRIVATE).edit()
-            .putInt("wx_t", w.temp).putString("wx_sym", w.sym)
-            .putInt("wx_max", w.max).putInt("wx_min", w.min).putLong("wx_at", w.at).apply()
+    /** Next hours: every 2 h, 5 slots. */
+    fun hours(c: Context): List<Hour> {
+        val now = Instant.now().epochSecond
+        val fmt = DateTimeFormatter.ofPattern(if (android.text.format.DateFormat.is24HourFormat(c)) "HH:mm" else "h a", Loc.locale(c))
+        return points(c).filter { it.at > now }.filterIndexed { i, _ -> i % 2 == 0 }.take(5)
+            .map { Hour(fmt.format(Instant.ofEpochSecond(it.at).atZone(ZoneId.systemDefault())), unit(c, it.temp), it.sym) }
     }
-
-    fun hours(c: Context): List<Hour> =
-        (c.getSharedPreferences("nagenda", Context.MODE_PRIVATE).getString("wx_hours", "") ?: "")
-            .split(';').mapNotNull { p ->
-                val f = p.split('|'); if (f.size == 3) f[1].toIntOrNull()?.let { Hour(f[0], it, f[2]) } else null
-            }
 
     fun clear(c: Context) {
-        c.getSharedPreferences("nagenda", Context.MODE_PRIVATE).edit().remove("wx_at").remove("wx_day").apply()
+        Prefs.sp(c).edit().remove("wx_at").remove("wx_day").remove("wx_series").apply()
     }
 
     /** Blocking — call off the main thread. */
-    fun fetch(c: Context): Wx? {
-        if (!hasPlace(c)) return null
+    fun fetch(c: Context): Boolean {
+        if (!hasPlace(c)) return false
+        val key = Prefs.placeKey(c)
         // MET terms: max 4 decimals, identifying User-Agent
         val lat = String.format(java.util.Locale.US, "%.4f", Prefs.lat(c))
         val lon = String.format(java.util.Locale.US, "%.4f", Prefs.lon(c))
         return try {
-            val j = JSONObject(get("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=$lat&lon=$lon"))
-            val series = j.getJSONObject("properties").getJSONArray("timeseries")
-            val zone = java.time.ZoneId.systemDefault()
-            val today = java.time.LocalDate.now(zone)
-            val first = series.getJSONObject(0).getJSONObject("data")
-            val now = first.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature")
-            val sym = first.optJSONObject("next_1_hours")?.optJSONObject("summary")?.optString("symbol_code")
-                ?: first.optJSONObject("next_6_hours")?.optJSONObject("summary")?.optString("symbol_code")
-                ?: "cloudy"
-            var max = now; var min = now
-            for (i in 0 until series.length()) {
-                val e = series.getJSONObject(i)
-                val day = java.time.Instant.parse(e.getString("time")).atZone(zone).toLocalDate()
-                if (day != today) { if (day.isAfter(today)) break else continue }
-                val t = e.getJSONObject("data").getJSONObject("instant").getJSONObject("details").getDouble("air_temperature")
-                if (t > max) max = t; if (t < min) min = t
-            }
-            // keep the day's extremes across refreshes (the forecast only covers "from now on")
-            val sp = c.getSharedPreferences("nagenda", Context.MODE_PRIVATE)
-            if (sp.getString("wx_day", "") == today.toString()) {
-                max = maxOf(max, sp.getFloat("wx_rmax", max.toFloat()).toDouble())
-                min = minOf(min, sp.getFloat("wx_rmin", min.toFloat()).toDouble())
-            }
-            sp.edit().putString("wx_day", today.toString()).putFloat("wx_rmax", max.toFloat()).putFloat("wx_rmin", min.toFloat()).apply()
-            fun u(v: Double) = (if (Prefs.units(c) == "f") v * 9 / 5 + 32 else v).roundToInt()
-            // next hours: every 2 h, 5 slots
-            val hf = java.time.format.DateTimeFormatter.ofPattern(
-                if (android.text.format.DateFormat.is24HourFormat(c)) "HH:mm" else "h a", Loc.locale(c))
-            val hours = (0 until 5).mapNotNull { k ->
-                val i = 1 + k * 2
-                if (i >= series.length()) return@mapNotNull null
+            val series = JSONObject(get("https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=$lat&lon=$lon"))
+                .getJSONObject("properties").getJSONArray("timeseries")
+            val pts = (0 until minOf(series.length(), 48)).map { i ->
                 val e = series.getJSONObject(i)
                 val d = e.getJSONObject("data")
-                val hs = d.optJSONObject("next_1_hours")?.optJSONObject("summary")?.optString("symbol_code")
-                    ?: d.optJSONObject("next_6_hours")?.optJSONObject("summary")?.optString("symbol_code") ?: "cloudy"
-                val t = d.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature")
-                "${hf.format(java.time.Instant.parse(e.getString("time")).atZone(zone))}|${u(t)}|$hs"
+                val sym = listOf("next_1_hours", "next_6_hours").firstNotNullOfOrNull {
+                    d.optJSONObject(it)?.optJSONObject("summary")?.optString("symbol_code")?.takeIf(String::isNotEmpty)
+                } ?: "cloudy"
+                Pt(Instant.parse(e.getString("time")).epochSecond,
+                    d.getJSONObject("instant").getJSONObject("details").getDouble("air_temperature"), sym)
             }
-            sp.edit().putString("wx_hours", hours.joinToString(";")).apply()
-            Wx(u(now), sym, u(max), u(min), System.currentTimeMillis()).also { save(c, it) }
+            if (pts.isEmpty() || key != Prefs.placeKey(c)) return false // place changed meanwhile
+            // keep the day's extremes across refreshes (the forecast only covers "from now on")
+            val zone = ZoneId.systemDefault()
+            val today = LocalDate.now(zone)
+            val temps = pts.filter { Instant.ofEpochSecond(it.at).atZone(zone).toLocalDate() == today }.map { it.temp.toFloat() }
+                .ifEmpty { listOf(pts.first().temp.toFloat()) }
+            var max = temps.max(); var min = temps.min()
+            val sp = Prefs.sp(c)
+            if (sp.getString("wx_day", "") == today.toString()) {
+                max = maxOf(max, sp.getFloat("wx_rmax", max)); min = minOf(min, sp.getFloat("wx_rmin", min))
+            }
+            sp.edit().putString("wx_day", today.toString()).putFloat("wx_rmax", max).putFloat("wx_rmin", min)
+                .putString("wx_series", pts.joinToString(";") { "${it.at}|${it.temp}|${it.sym}" })
+                .putLong("wx_at", System.currentTimeMillis()).apply()
+            true
         } catch (e: Exception) {
-            android.util.Log.w("ageNda", "weather", e); null
+            android.util.Log.w("ageNda", "weather", e); false
         }
     }
 
     /** Refresh in the background if the cache is old, then redraw widgets. */
     fun refreshIfStale(c: Context, force: Boolean = false) {
         if (!hasPlace(c) || busy) return
-        val w = cached(c)
-        val hasHours = c.getSharedPreferences("nagenda", Context.MODE_PRIVATE).contains("wx_hours")
-        if (!force && hasHours && w != null && System.currentTimeMillis() - w.at < STALE) return
+        val sp = Prefs.sp(c)
+        if (!force && sp.contains("wx_series") && System.currentTimeMillis() - sp.getLong("wx_at", 0) < STALE) return
         busy = true
         val app = c.applicationContext
         Thread {
-            try { if (fetch(app) != null) AgendaWidget.updateAll(app) } finally { busy = false }
+            try {
+                do { val key = Prefs.placeKey(app); fetch(app) } while (key != Prefs.placeKey(app))
+            } finally { busy = false }
+            if (sp.contains("wx_series")) AgendaWidget.updateAll(app, weather = false)
         }.start()
     }
 
@@ -177,7 +184,7 @@ class WeatherJob : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         Thread {
             Weather.fetch(applicationContext)
-            AgendaWidget.updateAll(applicationContext)
+            AgendaWidget.updateAll(applicationContext, weather = false)
             jobFinished(params, false)
         }.start()
         return true

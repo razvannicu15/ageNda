@@ -33,8 +33,8 @@ object Palettes {
         // Hârtie — iOS light
         "paper" -> Palette(
             bg = 0xFFFFFFFF.toInt(), bgAlpha = 255,
-            text = 0xFF1C1C1E.toInt(), muted = 0xFF8E8E93.toInt(),
-            accent = 0xFFFF3B30.toInt(), line = 0x1A3C3C43,
+            text = 0xFF1C1C1E.toInt(), muted = 0xFF6C6C70.toInt(),
+            accent = 0xFFD70015.toInt(), line = 0x1A3C3C43,
         )
         // Material You — tones from the wallpaper, follows system light/dark
         "you" -> if (Build.VERSION.SDK_INT >= 31) {

@@ -35,6 +35,8 @@ data class Row(
     val sub: String,
     val ongoing: Boolean,
     val today: Boolean,
+    val first: Boolean,   // first event of its day → shows the date
+    val last: Boolean,    // last event of its day → line below
 )
 
 object Agenda {
@@ -76,7 +78,7 @@ object Agenda {
      * so the same holiday shows twice ("Ziua Recunoștinței" + "Thanksgiving Day").
      * For each region keep one calendar (the app language if present) and skip the others.
      */
-    fun duplicateHolidayCalendars(c: Context): Set<Long> {
+    fun duplicateHolidayCalendars(c: Context, hidden: Set<Long>): Set<Long> {
         val re = Regex("""^([a-z]{2,3}(?:-[a-z]{2})?)\.([^#]+)#holiday@group\.v\.calendar\.google\.com$""", RegexOption.IGNORE_CASE)
         val byRegion = mutableMapOf<String, MutableList<Pair<Long, String>>>()
         try {
@@ -86,8 +88,9 @@ object Agenda {
                 "${CalendarContract.Calendars.VISIBLE} = 1", null, null,
             )?.use { cur ->
                 while (cur.moveToNext()) {
+                    if (cur.getLong(0) in hidden) continue // switched off by the user: can't be the one we keep
                     val m = re.find(cur.getString(1) ?: continue) ?: continue
-                    byRegion.getOrPut(m.groupValues[2].lowercase()) { mutableListOf() } += cur.getLong(0) to m.groupValues[1].lowercase()
+                    byRegion.getOrPut(m.groupValues[2].lowercase().removeSuffix(".official")) { mutableListOf() } += cur.getLong(0) to m.groupValues[1].lowercase()
                 }
             }
         } catch (_: Exception) { }
@@ -109,7 +112,8 @@ object Agenda {
         val now = System.currentTimeMillis()
         val from = today.atStartOfDay(zone).toInstant().toEpochMilli() - DAY
         val to = today.plusDays(days.toLong()).atStartOfDay(zone).toInstant().toEpochMilli() + DAY
-        val hidden = Prefs.hidden(c) + (if (Prefs.dedupe(c)) duplicateHolidayCalendars(c) else emptySet())
+        val off = Prefs.hidden(c)
+        val hidden = off + (if (Prefs.dedupe(c)) duplicateHolidayCalendars(c, off) else emptySet())
 
         val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
             ContentUris.appendId(it, from)
@@ -170,11 +174,6 @@ object Agenda {
         )
     }
 
-    fun todayCount(items: List<CalItem>): Int {
-        val today = LocalDate.now()
-        return items.count { !it.startDate.isAfter(today) }
-    }
-
     fun rows(c: Context, items: List<CalItem> = items(c)): List<Row> {
         val lc = Loc.ctx(c)
         val loc = Loc.locale(c)
@@ -189,7 +188,8 @@ object Agenda {
 
         val wdFmt = DateTimeFormatter.ofPattern("EEE", loc)
         val out = mutableListOf<Row>()
-        items.forEach { e ->
+        fun day(e: CalItem?) = e?.let { maxOf(it.startDate, today) }
+        items.forEachIndexed { i, e ->
             val date = maxOf(e.startDate, today)
             val diff = ChronoUnit.DAYS.between(today, date).toInt()
             val label = when (diff) {
@@ -209,7 +209,8 @@ object Agenda {
             }
             if (showLoc && !e.allDay && e.location.isNotEmpty()) parts += e.location
             if (countdown && diff >= 2) parts += lc.resources.getQuantityString(R.plurals.in_days, diff, diff)
-            out += Row(e, label, parts.joinToString(" · "), ongoing, diff == 0)
+            out += Row(e, label, parts.joinToString(" · "), ongoing, diff == 0,
+                first = day(items.getOrNull(i - 1)) != date, last = day(items.getOrNull(i + 1)) != date)
         }
         return out
     }
