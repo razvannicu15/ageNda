@@ -27,7 +27,7 @@ if w=='date':
 PY
 }
 # skip Google Calendar's welcome screens, so taps show the real calendar
-adb shell monkey -p com.google.android.calendar 1 >/dev/null 2>&1; sleep 8; for i in 1 2 3; do adb shell input tap 995 2170; sleep 2; done
+adb shell monkey -p com.google.android.calendar 1 >/dev/null 2>&1; sleep 8; for i in 1 2 3; do adb shell input tap 995 2170; sleep 2; done; adb shell input tap 540 2080; sleep 6; adb shell input tap 540 2080; sleep 3
 adb exec-out screencap -p > $O/cal0.png
 host 01_complet_sticla --ez seed true --es place "Luna\ de\ Sus" --es lang ro --es style glass
 adb shell dumpsys alarm | grep -A3 "$P" | head -20 > $O/alarm.txt
@@ -40,7 +40,8 @@ for w in clockdate date dot title; do
 done
 host 02_complet_grafit_mare --es style graphite --es size large
 host 03_agenda_hartie --es style paper --es size normal --es kind agenda --ei h 420 --ez light true
-host 04_ceas --es kind weather --ei h 200 --es place "Cluj-Napoca" --es size large
+host 04_ceas --es kind weather --ei h 240 --es place "Cluj-Napoca" --es size large
+host 041_ceas_scund --es kind weather --ei h 130 --es place Florești --es size normal
 host 05_agenda_dinamic_start --es style you --es size normal --es dot start --es kind agenda --ei h 420
 host 06_complet_final --es style glass --es dot end --es lang en
 adb shell settings put system font_scale 1.3

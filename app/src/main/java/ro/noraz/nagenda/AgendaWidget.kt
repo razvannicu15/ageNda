@@ -89,7 +89,10 @@ open class AgendaWidget : AppWidgetProvider() {
             if (agenda) renderAgenda(c, rv, id)
             if (clock) {
                 val w = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0) // portrait width, dp
-                renderClock(c, rv, if (w > 0) w else 300)
+                val h = mgr.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0) // portrait height, dp
+                // no room → no hourly row, rather than a clipped one
+                val roomy = h == 0 || h >= (if (agenda) 330 else 200) * Prefs.textScale(c)
+                renderClock(c, rv, if (w > 0) w else 300, roomy)
             }
             mgr.updateAppWidget(id, rv)
         }
@@ -135,9 +138,9 @@ open class AgendaWidget : AppWidgetProvider() {
             Triple(R.id.h4_t, R.id.h4_i, R.id.h4_v),
         )
 
-        private fun renderClock(c: Context, rv: RemoteViews, width: Int) {
+        private fun renderClock(c: Context, rv: RemoteViews, width: Int, roomy: Boolean) {
             val f = Prefs.textScale(c)
-            val hours = if (Prefs.hourly(c) && Weather.hasPlace(c)) Weather.hours(c) else emptyList()
+            val hours = if (roomy && Prefs.hourly(c) && Weather.hasPlace(c)) Weather.hours(c) else emptyList()
             if (hours.size < HOUR_IDS.size) rv.setViewVisibility(R.id.hours, View.GONE)
             else {
                 rv.setViewVisibility(R.id.hours, View.VISIBLE)
@@ -166,7 +169,6 @@ open class AgendaWidget : AppWidgetProvider() {
                 rv.setTextViewText(R.id.wx_hilo, "")
                 rv.setViewVisibility(R.id.wx_icon, View.GONE)
                 rv.setOnClickPendingIntent(R.id.wx_block, openApp(c))
-                rv.setOnClickPendingIntent(R.id.wx_icon, openApp(c))
             } else {
                 if (w == null) {
                     rv.setTextViewText(R.id.wx_temp, "—")
@@ -182,10 +184,10 @@ open class AgendaWidget : AppWidgetProvider() {
                 }
                 val wx = openWeather(c)
                 rv.setOnClickPendingIntent(R.id.wx_block, wx)
-                rv.setOnClickPendingIntent(R.id.wx_icon, wx)
+                rv.setOnClickPendingIntent(R.id.wx_hilo, wx)
             }
             rv.setOnClickPendingIntent(
-                R.id.clock_block,
+                R.id.clock_time,
                 PendingIntent.getActivity(
                     c, 20, Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                     PendingIntent.FLAG_IMMUTABLE,

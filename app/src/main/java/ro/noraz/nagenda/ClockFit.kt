@@ -37,9 +37,8 @@ class ClockFit(c: Context, widthDp: Int, w: Wx?, place: String) {
         val today = LocalDate.now()
         fun dateW(p: String) = width(DateTimeFormatter.ofPattern(p, loc).format(today), 16 * f)
         val pattern = listOf("EEEE, d MMMM", "EEE, d MMMM").firstOrNull { dateW(it) + shortW <= room } ?: "EEE, d MMM"
-        val left = maxOf(dateW(pattern), timeW * timeSize / (64 * f))
         val full = if (short.isEmpty()) place else "$short · $place"
-        hilo = if (left + GAP + width(full, 14 * f) <= room) full else short
+        hilo = if (dateW(pattern) + GAP + width(full, 14 * f) <= room) full else short
 
         // TextClock follows the phone's language; when the app is set to another one, write the date ourselves
         val sameLang = loc.language == Resources.getSystem().configuration.locales[0].language
